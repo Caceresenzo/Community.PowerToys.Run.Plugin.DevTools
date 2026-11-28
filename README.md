@@ -20,6 +20,8 @@ A small developer toolbox for PowerToys Run.
     - [Example](#example-7)
   - [Pattern](#pattern)
     - [Example](#example-8)
+  - [Chmod](#chmod)
+    - [Example](#example-9)
 - [Develop](#develop)
 - [Release](#release)
 
@@ -241,6 +243,25 @@ pattern [<length>]
 < a0b1c2d3e4f5g6h7i8j9k0l1m  (alpha)
 < a0b1c2d3e4f5a6b7c8d9e0f1a  (hex)
 < a1b2c3d4e5f6g7h8i9j1k2m3n  (base58)
+```
+
+## Chmod
+
+Explain a numeric file mode for the user, group and other.
+
+```
+chmod <mode>
+```
+
+### Example
+
+```
+> chmod 754
+< rwxr-xr--
+< u=rwx,g=rx,o=r
+< User: rwx   (7 = read, write, execute)
+< Group: r-x  (5 = read, execute)
+< Other: r--  (4 = read)
 ```
 
 # Develop

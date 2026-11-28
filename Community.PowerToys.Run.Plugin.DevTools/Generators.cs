@@ -845,4 +845,109 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
             ];
         }
     }
+
+    public class ChmodDataGenerator : IDataGenerator
+    {
+        public const string ChmodCommandName = "chmod";
+
+        private static readonly (string Name, string Short)[] Classes =
+        [
+            ("User", "u"),
+            ("Group", "g"),
+            ("Other", "o"),
+        ];
+
+        public List<GeneratedValue> GenerateValues(string commandName, string arguments)
+        {
+            if (commandName != ChmodCommandName || string.IsNullOrWhiteSpace(arguments))
+            {
+                return null;
+            }
+
+            var mode = arguments.Trim();
+            if (mode.Length != 3 || !mode.All(digit => digit >= '0' && digit <= '7'))
+            {
+                return
+                [
+                    new GeneratedValue
+                    {
+                        Value = $"(invalid mode: {mode})",
+                        SubTitle = "Expected 3 octal digits (0-7), e.g. chmod 755",
+                    },
+                ];
+            }
+
+            var permissions = mode.Select(digit => ToPermissions(digit - '0')).ToArray();
+
+            var symbolic = string.Concat(permissions);
+            var assignments = string.Join(
+                ",",
+                Classes.Select((entry, index) => $"{entry.Short}={permissions[index].Replace("-", "")}")
+            );
+
+            var values = new List<GeneratedValue>
+            {
+                new GeneratedValue { Value = symbolic, SubTitle = $"CHMOD({mode}): symbolic" },
+                new GeneratedValue { Value = assignments, SubTitle = $"CHMOD({mode}): chmod arguments" },
+            };
+
+            for (var index = 0; index < Classes.Length; index++)
+            {
+                values.Add(
+                    new GeneratedValue
+                    {
+                        Value = permissions[index],
+                        Title = $"{Classes[index].Name}: {permissions[index]}",
+                        SubTitle = $"{mode[index]} = {Describe(mode[index] - '0')}",
+                    }
+                );
+            }
+
+            return values;
+        }
+
+        private static string ToPermissions(int value)
+        {
+            return string.Concat(
+                (value & 4) != 0 ? 'r' : '-',
+                (value & 2) != 0 ? 'w' : '-',
+                (value & 1) != 0 ? 'x' : '-'
+            );
+        }
+
+        private static string Describe(int value)
+        {
+            var names = new List<string>();
+
+            if ((value & 4) != 0)
+            {
+                names.Add("read");
+            }
+
+            if ((value & 2) != 0)
+            {
+                names.Add("write");
+            }
+
+            if ((value & 1) != 0)
+            {
+                names.Add("execute");
+            }
+
+            return names.Count == 0 ? "no permission" : string.Join(", ", names);
+        }
+
+        public List<Recommandation> Recommand()
+        {
+            return
+            [
+                new Recommandation
+                {
+                    SubCommand = ChmodCommandName,
+                    Title = $"{ChmodCommandName} - Explain a numeric file mode",
+                    SubTitle = $"Example: {ChmodCommandName} 755",
+                },
+            ];
+        }
+    }
 }
