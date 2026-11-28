@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -1013,5 +1014,238 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
         }
 
         public record PasswordVariant(string Name, string Characters, string Description);
+    }
+
+    public class NumberDataGenerator : IDataGenerator
+    {
+        public const string ShortNumberCommandName = "n";
+        public const string NumberCommandName = "number";
+
+        public record NumberFormat(string Name, string Prefix, int Base);
+
+        public static readonly NumberFormat Decimal = new("decimal", "", 10);
+        public static readonly NumberFormat Hexadecimal = new("hex", "0x", 16);
+        public static readonly NumberFormat Octal = new("octal", "0", 8);
+        public static readonly NumberFormat Binary = new("binary", "0b", 2);
+
+        public static readonly ImmutableList<NumberFormat> Formats = [Decimal, Hexadecimal, Octal, Binary];
+
+        private const string DigitCharacters = "0123456789abcdef";
+
+        public const int MaxWidth = 1024;
+
+        public List<GeneratedValue> GenerateValues(string commandName, string arguments)
+        {
+            if (
+                (commandName != NumberCommandName && commandName != ShortNumberCommandName)
+                || string.IsNullOrWhiteSpace(arguments)
+            )
+            {
+                return null;
+            }
+
+            var parts = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var input = parts[0];
+
+            if (parts.Length > 2 || !TryParse(input, out var value, out var inputFormat))
+            {
+                return Error(
+                    $"(invalid number: {arguments.Trim()})",
+                    "Expected 0x<hex>, 0b<binary>, 0<octal> or <decimal>, then optionally a width in bits"
+                );
+            }
+
+            if (parts.Length == 1)
+            {
+                // The input format goes last, so the conversions show up first.
+                return Formats
+                    .Where(format => format != inputFormat)
+                    .Append(inputFormat)
+                    .Select(format => new GeneratedValue
+                    {
+                        Value = Format(value, format),
+                        SubTitle = $"{format.Name.ToUpperInvariant()}({input})",
+                    })
+                    .ToList();
+            }
+
+            if (!int.TryParse(parts[1], out var width) || width <= 0 || width > MaxWidth)
+            {
+                return Error(
+                    $"(invalid width: {parts[1]})",
+                    $"Expected a number of bits between 1 and {MaxWidth}, e.g. {ShortNumberCommandName} -1 8"
+                );
+            }
+
+            return GenerateWithWidth(input, value, inputFormat, width);
+        }
+
+        /// <summary>
+        /// Treat the value as a fixed-size integer: hex, octal and binary show its two's complement bits,
+        /// and the decimal is given both as unsigned and as signed.
+        /// </summary>
+        private static List<GeneratedValue> GenerateWithWidth(
+            string input,
+            BigInteger value,
+            NumberFormat inputFormat,
+            int width
+        )
+        {
+            var modulus = BigInteger.One << width;
+            var signedMinimum = -(modulus >> 1);
+            var unsignedMaximum = modulus - 1;
+
+            if (value < signedMinimum || value > unsignedMaximum)
+            {
+                return Error(
+                    $"({input} does not fit in {width} bit{(width == 1 ? "" : "s")})",
+                    $"Range: {signedMinimum} to {unsignedMaximum}"
+                );
+            }
+
+            var bits = value.Sign < 0 ? value + modulus : value;
+            var signed = bits > (modulus >> 1) - 1 ? bits - modulus : bits;
+
+            var suffix = $"({input}, {width} bit{(width == 1 ? "" : "s")})";
+
+            var unsignedEntry = new GeneratedValue
+            {
+                Value = Format(bits, Decimal),
+                SubTitle = $"UNSIGNED{suffix}",
+            };
+            var signedEntry = new GeneratedValue
+            {
+                Value = Format(signed, Decimal),
+                SubTitle = $"SIGNED{suffix}",
+            };
+
+            var entries = new List<(NumberFormat Format, GeneratedValue Value)>
+            {
+                (Decimal, unsignedEntry),
+                (Decimal, signedEntry),
+            };
+
+            foreach (var format in Formats.Where(format => format != Decimal))
+            {
+                var bitsPerDigit = BitOperations.Log2((uint)format.Base);
+                var digitCount = (width + bitsPerDigit - 1) / bitsPerDigit;
+
+                entries.Add(
+                    (
+                        format,
+                        new GeneratedValue
+                        {
+                            Value = Format(bits, format, digitCount),
+                            SubTitle = $"{format.Name.ToUpperInvariant()}{suffix}",
+                        }
+                    )
+                );
+            }
+
+            // The input goes last. A negative decimal input was signed, any other decimal input was unsigned.
+            var inputEntry =
+                inputFormat != Decimal ? entries.First(entry => entry.Format == inputFormat).Value
+                : value.Sign < 0 ? signedEntry
+                : unsignedEntry;
+
+            return entries
+                .Select(entry => entry.Value)
+                .Where(entry => entry != inputEntry)
+                .Append(inputEntry)
+                .ToList();
+        }
+
+        private static List<GeneratedValue> Error(string value, string subTitle)
+        {
+            return [new GeneratedValue { Value = value, SubTitle = subTitle }];
+        }
+
+        private static bool TryParse(string input, out BigInteger value, out NumberFormat format)
+        {
+            value = BigInteger.Zero;
+
+            var negative = input.StartsWith('-');
+            var digits = (negative ? input[1..] : input).Replace("_", "").ToLowerInvariant();
+
+            if (digits.StartsWith("0x"))
+            {
+                format = Hexadecimal;
+                digits = digits[2..];
+            }
+            else if (digits.StartsWith("0b"))
+            {
+                format = Binary;
+                digits = digits[2..];
+            }
+            else if (digits.StartsWith("0o"))
+            {
+                format = Octal;
+                digits = digits[2..];
+            }
+            else if (digits.Length > 1 && digits.StartsWith('0'))
+            {
+                format = Octal;
+                digits = digits[1..];
+            }
+            else
+            {
+                format = Decimal;
+            }
+
+            if (digits.Length == 0)
+            {
+                return false;
+            }
+
+            foreach (var character in digits)
+            {
+                var digit = DigitCharacters.IndexOf(character);
+                if (digit < 0 || digit >= format.Base)
+                {
+                    return false;
+                }
+
+                value = value * format.Base + digit;
+            }
+
+            if (negative)
+            {
+                value = -value;
+            }
+
+            return true;
+        }
+
+        private static string Format(BigInteger value, NumberFormat format, int minimumDigits = 1)
+        {
+            var magnitude = BigInteger.Abs(value);
+
+            var builder = new StringBuilder();
+            do
+            {
+                builder.Insert(0, DigitCharacters[(int)(magnitude % format.Base)]);
+                magnitude /= format.Base;
+            } while (!magnitude.IsZero);
+
+            var digits = builder.ToString().PadLeft(minimumDigits, '0');
+
+            // Octal zero is just "0", not "00".
+            var prefix = format == Octal && digits == "0" ? "" : format.Prefix;
+
+            return (value.Sign < 0 ? "-" : "") + prefix + digits;
+        }
+
+        public List<Recommandation> Recommand()
+        {
+            return
+            [
+                new Recommandation
+                {
+                    SubCommand = NumberCommandName,
+                    Title = $"{NumberCommandName} - Convert a number between decimal, hex, octal and binary",
+                    SubTitle = $"Example: {NumberCommandName} 0xff [<bits>]",
+                },
+            ];
+        }
     }
 }

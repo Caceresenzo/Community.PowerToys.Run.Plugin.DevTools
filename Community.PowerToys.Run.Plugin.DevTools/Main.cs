@@ -46,6 +46,7 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
             new PatternDataGenerator(),
             new ChmodDataGenerator(),
             new PasswordDataGenerator(),
+            new NumberDataGenerator(),
         ];
 
         /// <summary>

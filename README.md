@@ -24,6 +24,8 @@ A small developer toolbox for PowerToys Run.
     - [Example](#example-9)
   - [Password](#password)
     - [Example](#example-10)
+  - [Number Conversion](#number-conversion)
+    - [Example](#example-11)
 - [Develop](#develop)
 - [Release](#release)
 
@@ -280,6 +282,52 @@ password [<length>]
 > password 20
 < q7GmR2xKd9TzWb4LpN0v  (alpha)
 < k#8Rz!m2Q]v@T5x-Lp9{  (alpha+symbols)
+```
+
+## Number Conversion
+
+Convert a number between decimal, hexadecimal, octal and binary.
+
+| Format      | Syntax          |
+| ----------- | --------------- |
+| Decimal     | `255`           |
+| Hexadecimal | `0xff`          |
+| Octal       | `0377`, `0o377` |
+| Binary      | `0b11111111`    |
+
+Optionally give a width in bits to treat the number as a fixed-size integer: hex, octal and binary show its two's complement bits (zero-padded to the width), and the decimal is shown both unsigned and signed. Any value from `-2^(bits-1)` to `2^bits - 1` is accepted.
+
+```
+number <input> [<bits>]
+n <input> [<bits>]
+```
+
+### Example
+
+```
+> n 0xff
+< 255
+< 0377
+< 0b11111111
+< 0xff
+```
+
+```
+> n -1 8
+< 255         (unsigned)
+< 0xff
+< 0377
+< 0b11111111
+< -1          (signed)
+```
+
+```
+> n 0xff 8
+< 255         (unsigned)
+< -1          (signed)
+< 0377
+< 0b11111111
+< 0xff
 ```
 
 # Develop
