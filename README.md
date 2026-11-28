@@ -18,6 +18,8 @@ A small developer toolbox for PowerToys Run.
     - [Example](#example-6)
   - [Reverse](#reverse)
     - [Example](#example-7)
+  - [Pattern](#pattern)
+    - [Example](#example-8)
 - [Develop](#develop)
 - [Release](#release)
 
@@ -222,6 +224,23 @@ reverse <input>
 ```
 > reverse Hello World
 < dlroW olleH
+```
+
+## Pattern
+
+Generate a recognizable pattern of a letter always followed by a digit.
+
+```
+pattern [<length>]
+```
+
+### Example
+
+```
+> pattern 25
+< a0b1c2d3e4f5g6h7i8j9k0l1m  (alpha)
+< a0b1c2d3e4f5a6b7c8d9e0f1a  (hex)
+< a1b2c3d4e5f6g7h8i9j1k2m3n  (base58)
 ```
 
 # Develop

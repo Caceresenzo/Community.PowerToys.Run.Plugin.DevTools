@@ -43,6 +43,7 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
             new Base64DataGenerator(),
             new SlashDataGenerator(),
             new ReverseDataGenerator(),
+            new PatternDataGenerator(),
         ];
 
         /// <summary>

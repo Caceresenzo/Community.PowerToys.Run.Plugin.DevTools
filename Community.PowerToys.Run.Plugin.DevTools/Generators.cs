@@ -697,6 +697,95 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
         }
     }
 
+    public class PatternDataGenerator : IDataGenerator
+    {
+        public const string PatternCommandName = "pattern";
+
+        public const int DefaultLength = 32;
+        public const int MaxLength = 10000;
+
+        public static readonly ImmutableList<PatternMode> Modes = ImmutableList.CreateRange([
+            new PatternMode(
+                "alpha",
+                "abcdefghijklmnopqrstuvwxyz",
+                "0123456789",
+                "letters a-z, digits 0-9"
+            ),
+            new PatternMode("hex", "abcdef", "0123456789", "letters a-f, digits 0-9"),
+            new PatternMode(
+                "base58",
+                "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ",
+                "123456789",
+                "letters without O, I, l, digits 1-9"
+            ),
+        ]);
+
+        public List<GeneratedValue> GenerateValues(string commandName, string arguments)
+        {
+            if (commandName != PatternCommandName)
+            {
+                return null;
+            }
+
+            var length = DefaultLength;
+
+            if (!string.IsNullOrWhiteSpace(arguments))
+            {
+                var parts = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+                if (
+                    parts.Length > 0
+                    && int.TryParse(parts[0], out var parsedLength)
+                    && parsedLength > 0
+                )
+                {
+                    length = Math.Min(parsedLength, MaxLength);
+                }
+            }
+
+            return Modes
+                .Select(mode => new GeneratedValue
+                {
+                    Value = Generate(mode, length),
+                    SubTitle = $"PATTERN({length}, {mode.Name.ToLowerInvariant()}): {mode.Description}",
+                })
+                .ToList();
+        }
+
+        public List<Recommandation> Recommand()
+        {
+            return
+            [
+                new Recommandation
+                {
+                    SubCommand = PatternCommandName,
+                    Title = $"{PatternCommandName} - Generate a letter/digit pattern",
+                    SubTitle = $"Example: {PatternCommandName} [<length>]",
+                },
+            ];
+        }
+
+        private static string Generate(PatternMode mode, int length)
+        {
+            var builder = new StringBuilder(length);
+
+            for (var index = 0; index < length; index++)
+            {
+                var step = index / 2;
+
+                builder.Append(
+                    index % 2 == 0
+                        ? mode.Letters[step % mode.Letters.Length]
+                        : mode.Digits[step % mode.Digits.Length]
+                );
+            }
+
+            return builder.ToString();
+        }
+
+        public record PatternMode(string Name, string Letters, string Digits, string Description);
+    }
+
     public class ReverseDataGenerator : IDataGenerator
     {
         public const string ReverseCommandName = "reverse";
