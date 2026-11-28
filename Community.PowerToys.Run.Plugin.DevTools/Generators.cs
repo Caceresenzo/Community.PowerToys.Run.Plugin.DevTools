@@ -443,11 +443,24 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
 
             for (var index = 1; index < characters.Length; index++)
             {
-                var previousIsLower = !IsUpperCase(characters[index - 1]);
-                var nextIsLower =
-                    index + 1 >= characters.Length || !IsUpperCase(characters[index + 1]);
+                if (!IsUpperCase(characters[index]))
+                {
+                    continue;
+                }
 
-                if (IsUpperCase(characters[index]) && (nextIsLower || previousIsLower))
+                var previous = characters[index - 1];
+
+                // "helloWorld", "version2Update": a capital after a lowercase letter or a digit starts a word.
+                var afterLowerOrDigit = char.IsLower(previous) || char.IsDigit(previous);
+
+                // "HTMLParser": the last capital of an acronym starts a word when lowercase letters follow.
+                // Spaces, separators and the end of the input do not count, so ALL CAPS words stay whole.
+                var endsAcronym =
+                    IsUpperCase(previous)
+                    && index + 1 < characters.Length
+                    && char.IsLower(characters[index + 1]);
+
+                if (afterLowerOrDigit || endsAcronym)
                 {
                     splits.Add(index);
                 }
