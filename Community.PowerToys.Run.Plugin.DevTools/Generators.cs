@@ -534,6 +534,11 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
 
         public List<GeneratedValue> GenerateValues(string commandName, string arguments)
         {
+            if (string.IsNullOrWhiteSpace(arguments))
+            {
+                return null;
+            }
+
             if (commandName == EncodeCommandName || commandName == ShortEncodeCommandName)
             {
                 return
@@ -590,6 +595,11 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
 
         public List<GeneratedValue> GenerateValues(string commandName, string arguments)
         {
+            if (string.IsNullOrWhiteSpace(arguments))
+            {
+                return null;
+            }
+
             if (commandName == EncodeCommandName || commandName == ShortEncodeCommandName)
             {
                 var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(arguments));
@@ -663,6 +673,11 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
 
         public List<GeneratedValue> GenerateValues(string commandName, string arguments)
         {
+            if (string.IsNullOrWhiteSpace(arguments))
+            {
+                return null;
+            }
+
             if (commandName == SlashCommandName)
             {
                 return
@@ -792,29 +807,29 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
 
         public List<GeneratedValue> GenerateValues(string commandName, string arguments)
         {
-            if (commandName == ReverseCommandName)
+            if (commandName != ReverseCommandName || string.IsNullOrWhiteSpace(arguments))
             {
-                // Reverse by text elements so surrogate pairs and combining characters (e.g. emojis, accents) stay intact.
-                var elements = new List<string>();
-                var enumerator = StringInfo.GetTextElementEnumerator(arguments);
-                while (enumerator.MoveNext())
-                {
-                    elements.Add(enumerator.GetTextElement());
-                }
-
-                elements.Reverse();
-
-                return
-                [
-                    new GeneratedValue
-                    {
-                        Value = string.Concat(elements),
-                        SubTitle = $"REVERSE({arguments})",
-                    },
-                ];
+                return null;
             }
 
-            return null;
+            // Reverse by text elements so surrogate pairs and combining characters (e.g. emojis, accents) stay intact.
+            var elements = new List<string>();
+            var enumerator = StringInfo.GetTextElementEnumerator(arguments);
+            while (enumerator.MoveNext())
+            {
+                elements.Add(enumerator.GetTextElement());
+            }
+
+            elements.Reverse();
+
+            return
+            [
+                new GeneratedValue
+                {
+                    Value = string.Concat(elements),
+                    SubTitle = $"REVERSE({arguments})",
+                },
+            ];
         }
 
         public List<Recommandation> Recommand()
