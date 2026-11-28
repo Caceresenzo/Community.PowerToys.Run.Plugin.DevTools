@@ -22,6 +22,21 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
         public string Value { get; set; }
         public string Title { get; set; }
         public string SubTitle { get; set; }
+
+        /// <summary>
+        /// Run when the result is selected, instead of copying <see cref="Value"/>.
+        /// </summary>
+        public Action OnSelect { get; set; }
+
+        /// <summary>
+        /// Query to show after <see cref="OnSelect"/> ran (keeping the window open). If null, the window is closed.
+        /// </summary>
+        public string QueryAfterSelect { get; set; }
+
+        /// <summary>
+        /// If set, a "Delete" entry is added to the context menu. The query is refreshed afterward.
+        /// </summary>
+        public Action OnDelete { get; set; }
     }
 
     public class Recommandation

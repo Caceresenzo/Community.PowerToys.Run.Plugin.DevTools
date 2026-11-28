@@ -26,6 +26,8 @@ A small developer toolbox for PowerToys Run.
     - [Example](#example-10)
   - [Number Conversion](#number-conversion)
     - [Example](#example-11)
+  - [Saved Entries](#saved-entries)
+    - [Example](#example-12)
 - [Develop](#develop)
 - [Release](#release)
 
@@ -328,6 +330,41 @@ n <input> [<bits>]
 < 0377
 < 0b11111111
 < 0xff
+```
+
+## Saved Entries
+
+Save values you copy often (e.g. a coworker's email address) and copy them back by their key.
+
+```
+kv [<key prefix>]
+kv add <key> <value>
+kv edit
+```
+
+- `kv` lists every entry, `kv <prefix>` the entries whose key starts with it (if none does, the entries whose key or value contains it). Press Enter to copy the value.
+- `kv add <key> <value>` saves an entry, replacing any existing one with the same key. The key cannot contain spaces, the value can.
+- Open the context menu of an entry to delete it (Ctrl+Delete).
+- `kv edit` opens the file in your default editor, changes are picked up right away.
+
+Entries are stored in `%APPDATA%\DevTools\saved-entries.json`:
+
+```json
+{
+  "john": "john.doe@company.com"
+}
+```
+
+### Example
+
+```
+> kv add john john.doe@company.com
+< Save john = john.doe@company.com
+```
+
+```
+> kv jo
+< john  (john.doe@company.com)
 ```
 
 # Develop

@@ -47,6 +47,7 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
             new ChmodDataGenerator(),
             new PasswordDataGenerator(),
             new NumberDataGenerator(),
+            new SavedEntryDataGenerator(),
         ];
 
         /// <summary>
@@ -88,10 +89,27 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
                     IcoPath = IconPath,
                     Title = value.Title ?? value.Value,
                     SubTitle = value.SubTitle,
+                    ContextData = new ResultContext(value, query.RawQuery),
                     Action = _ =>
                     {
-                        Clipboard.SetDataObject(value.Value);
-                        return true;
+                        if (value.OnSelect == null)
+                        {
+                            Clipboard.SetDataObject(value.Value);
+                            return true;
+                        }
+
+                        if (!TryRun(value.OnSelect))
+                        {
+                            return false;
+                        }
+
+                        if (value.QueryAfterSelect == null)
+                        {
+                            return true;
+                        }
+
+                        ChangeQuery(query.ActionKeyword, value.QueryAfterSelect, isUsingActionKeyword);
+                        return false;
                     },
                 });
 
@@ -186,6 +204,24 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
             return results;
         }
 
+        /// <summary>
+        /// Run an action from a generator, showing a message instead of crashing if it fails (e.g. the file cannot be written).
+        /// </summary>
+        private bool TryRun(Action action)
+        {
+            try
+            {
+                action();
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError($"Action failed: {exception}");
+                Context.API.ShowMsg("DevTools", exception.Message, IconPath);
+                return false;
+            }
+        }
+
         private void ChangeQuery(string actionKeyword, string subCommand, bool isUsingActionKeyword)
         {
             if (isUsingActionKeyword)
@@ -218,25 +254,58 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
         /// <returns>A list context menu entries.</returns>
         public List<ContextMenuResult> LoadContextMenus(Result selectedResult)
         {
-            if (selectedResult.ContextData is string search)
+            if (selectedResult.ContextData is ResultContext context)
             {
-                return
-                [
-                    new ContextMenuResult
-                    {
-                        PluginName = Name,
-                        Title = "Copy to clipboard (Ctrl+C)",
-                        FontFamily = "Segoe MDL2 Assets",
-                        Glyph = "\xE8C8", // Copy
-                        AcceleratorKey = Key.C,
-                        AcceleratorModifiers = ModifierKeys.Control,
-                        Action = _ =>
+                var value = context.Value;
+                var menu = new List<ContextMenuResult>();
+
+                // Results with their own action (e.g. "Save ...") have nothing meaningful to copy.
+                if (value.OnSelect == null)
+                {
+                    menu.Add(
+                        new ContextMenuResult
                         {
-                            Clipboard.SetDataObject(search);
-                            return true;
-                        },
-                    },
-                ];
+                            PluginName = Name,
+                            Title = "Copy to clipboard (Ctrl+C)",
+                            FontFamily = "Segoe MDL2 Assets",
+                            Glyph = "\xE8C8", // Copy
+                            AcceleratorKey = Key.C,
+                            AcceleratorModifiers = ModifierKeys.Control,
+                            Action = _ =>
+                            {
+                                Clipboard.SetDataObject(value.Value);
+                                return true;
+                            },
+                        }
+                    );
+                }
+
+                if (value.OnDelete != null)
+                {
+                    menu.Add(
+                        new ContextMenuResult
+                        {
+                            PluginName = Name,
+                            Title = "Delete (Ctrl+Delete)",
+                            FontFamily = "Segoe MDL2 Assets",
+                            Glyph = "\xE74D", // Delete
+                            AcceleratorKey = Key.Delete,
+                            AcceleratorModifiers = ModifierKeys.Control,
+                            Action = _ =>
+                            {
+                                if (TryRun(value.OnDelete))
+                                {
+                                    // Refresh the list, so the deleted entry disappears.
+                                    Context.API.ChangeQuery(context.RawQuery, true);
+                                }
+
+                                return false;
+                            },
+                        }
+                    );
+                }
+
+                return menu;
             }
 
             return [];
@@ -275,5 +344,7 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
                     : "Images/devtools.dark.png";
 
         private void OnThemeChanged(Theme currentTheme, Theme newTheme) => UpdateIconPath(newTheme);
+
+        private record ResultContext(GeneratedValue Value, string RawQuery);
     }
 }
