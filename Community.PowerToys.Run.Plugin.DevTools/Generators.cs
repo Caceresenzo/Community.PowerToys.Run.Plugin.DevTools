@@ -950,4 +950,68 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
             ];
         }
     }
+
+    public class PasswordDataGenerator : IDataGenerator
+    {
+        public const string PasswordCommandName = "password";
+
+        public const int DefaultLength = 16;
+        public const int MaxLength = 1024;
+
+        private const string Letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        private const string Digits = "0123456789";
+        private const string Symbols = "!@#$%^&*()-_=+[]{};:,.<>?/~|";
+
+        public static readonly ImmutableList<PasswordVariant> Variants = ImmutableList.CreateRange([
+            new PasswordVariant("alpha", Letters + Digits, "letters, digits"),
+            new PasswordVariant("alpha+symbols", Letters + Digits + Symbols, "letters, digits, symbols"),
+        ]);
+
+        public List<GeneratedValue> GenerateValues(string commandName, string arguments)
+        {
+            if (commandName != PasswordCommandName)
+            {
+                return null;
+            }
+
+            var length = DefaultLength;
+
+            if (!string.IsNullOrWhiteSpace(arguments))
+            {
+                var parts = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+                if (
+                    parts.Length > 0
+                    && int.TryParse(parts[0], out var parsedLength)
+                    && parsedLength > 0
+                )
+                {
+                    length = Math.Min(parsedLength, MaxLength);
+                }
+            }
+
+            return Variants
+                .Select(variant => new GeneratedValue
+                {
+                    Value = RandomNumberGenerator.GetString(variant.Characters, length),
+                    SubTitle = $"PASSWORD({length}, {variant.Name}): {variant.Description}",
+                })
+                .ToList();
+        }
+
+        public List<Recommandation> Recommand()
+        {
+            return
+            [
+                new Recommandation
+                {
+                    SubCommand = PasswordCommandName,
+                    Title = $"{PasswordCommandName} - Generate a random password",
+                    SubTitle = $"Example: {PasswordCommandName} [<length>]",
+                },
+            ];
+        }
+
+        public record PasswordVariant(string Name, string Characters, string Description);
+    }
 }

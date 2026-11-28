@@ -45,6 +45,7 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
             new ReverseDataGenerator(),
             new PatternDataGenerator(),
             new ChmodDataGenerator(),
+            new PasswordDataGenerator(),
         ];
 
         /// <summary>

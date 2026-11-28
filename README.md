@@ -22,6 +22,8 @@ A small developer toolbox for PowerToys Run.
     - [Example](#example-8)
   - [Chmod](#chmod)
     - [Example](#example-9)
+  - [Password](#password)
+    - [Example](#example-10)
 - [Develop](#develop)
 - [Release](#release)
 
@@ -262,6 +264,22 @@ chmod <mode>
 < User: rwx   (7 = read, write, execute)
 < Group: r-x  (5 = read, execute)
 < Other: r--  (4 = read)
+```
+
+## Password
+
+Generate a random password. The default length is 16 characters.
+
+```
+password [<length>]
+```
+
+### Example
+
+```
+> password 20
+< q7GmR2xKd9TzWb4LpN0v  (alpha)
+< k#8Rz!m2Q]v@T5x-Lp9{  (alpha+symbols)
 ```
 
 # Develop
