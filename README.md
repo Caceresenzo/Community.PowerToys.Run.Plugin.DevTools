@@ -16,6 +16,8 @@ A small developer toolbox for PowerToys Run.
     - [Example](#example-5)
   - [Base64 Conversion](#base64-conversion)
     - [Example](#example-6)
+  - [Reverse](#reverse)
+    - [Example](#example-7)
 - [Develop](#develop)
 - [Release](#release)
 
@@ -205,6 +207,21 @@ base64d <input>
 < Hello World
 > base64d SGVsbG8gV29ybGQ
 < Hello World
+```
+
+## Reverse
+
+Reverse a string.
+
+```
+reverse <input>
+```
+
+### Example
+
+```
+> reverse Hello World
+< dlroW olleH
 ```
 
 # Develop

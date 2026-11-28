@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -691,6 +692,51 @@ namespace Community.PowerToys.Run.Plugin.Community.PowerToys.Run.Plugin.DevTools
                     SubCommand = SlashCommandName,
                     Title = $"{SlashCommandName} - Convert slashes to Unix/Windows separator",
                     SubTitle = $"Example: {SlashCommandName} <your input>",
+                },
+            ];
+        }
+    }
+
+    public class ReverseDataGenerator : IDataGenerator
+    {
+        public const string ReverseCommandName = "reverse";
+
+        public List<GeneratedValue> GenerateValues(string commandName, string arguments)
+        {
+            if (commandName == ReverseCommandName)
+            {
+                // Reverse by text elements so surrogate pairs and combining characters (e.g. emojis, accents) stay intact.
+                var elements = new List<string>();
+                var enumerator = StringInfo.GetTextElementEnumerator(arguments);
+                while (enumerator.MoveNext())
+                {
+                    elements.Add(enumerator.GetTextElement());
+                }
+
+                elements.Reverse();
+
+                return
+                [
+                    new GeneratedValue
+                    {
+                        Value = string.Concat(elements),
+                        SubTitle = $"REVERSE({arguments})",
+                    },
+                ];
+            }
+
+            return null;
+        }
+
+        public List<Recommandation> Recommand()
+        {
+            return
+            [
+                new Recommandation
+                {
+                    SubCommand = ReverseCommandName,
+                    Title = $"{ReverseCommandName} - Reverse a string",
+                    SubTitle = $"Example: {ReverseCommandName} <your input>",
                 },
             ];
         }
